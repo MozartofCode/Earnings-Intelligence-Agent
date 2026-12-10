@@ -51,7 +51,7 @@ Keep it factual, sourced and skimmable. The template handles all styling.
           "labels": ["Q3 FY26", "Q4 FY26", "Q1 FY27", "Q2 FY27"],
           "datasets": [
             { "label": "Revenue", "data": [57.0, 68.1, 81.6, 96.2] },
-            { "label": "Op. margin %", "data": [62, 64, 65, 66], "type": "line" }
+            { "label": "Op. margin %", "data": [62, 64, 65, 66], "type": "line", "axis": "right" }   // "axis": "right" plots on a second y-axis (format it with "y2Format")
           ]
         }
       ],

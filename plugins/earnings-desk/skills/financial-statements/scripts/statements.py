@@ -201,6 +201,8 @@ def brief(out, extra=()):
         ttm={k: _b(k, v) for k, v in t.items()},
         annual=tab(out["annual"]), quarterly=tab(out["quarterly"]),
         is_financial=out.get("is_financial", False), sources=out["sources"],
+        missing_metrics=out.get("missing_metrics", []), split_adjustments=out.get("split_adjustments"),
+        stale_tags_dropped=out.get("stale_tags_dropped"),
         notes=["derived_quarter=true: computed from FY/YTD figures.", "FCF = OCF - capex; fcf_incl_finance_leases also subtracts finance-lease assets.",
                "cash_conversion = FCF/NI; ocf_to_ni = OCF/NI; ROIC = NOPAT / avg(equity + debt). Run without --brief for every field."]
         + ([out["notes"][-1]] if out.get("is_financial") else []))
@@ -222,6 +224,7 @@ def main():
     label_rows(annual, fye, quarterly=False)
     label_rows(quarterly, fye, quarterly=True)
     out = dict(co, units="USD (raw); per-share in USD; shares in units", ttm=ttm(quarterly),
+               split_adjustments=facts.get("split_adjustments"), stale_tags_dropped=facts.get("stale_tags_dropped"),
                annual=annual[-a.years:], quarterly=quarterly[-a.quarters:],
                missing_metrics=[m for m in edgar.METRICS if m not in facts["tags_used"]],
                sources=sorted(set(r["accn"] for r in annual[-a.years:] + quarterly[-a.quarters:] if r.get("accn"))),

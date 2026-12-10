@@ -191,9 +191,12 @@ def reactions(ticker, n=8):
         x = reaction(ticker, r["filed"], 1, h["rows"])
         x["filing"] = r["url"]
         out.append(x)
-    moves = [abs(x["move_pct"]) for x in out if x.get("move_pct") is not None]
+    avg = lambda k: (lambda v: round(sum(v) / len(v), 2) if v else None)([abs(x[k]) for x in out if x.get(k) is not None])
     return {"ticker": co["ticker"], "source": h.get("source"), "events": out,
-            "avg_abs_move_pct": round(sum(moves) / len(moves), 2) if moves else None,
+            "avg_abs_move_pct": avg("move_pct"),
+            "avg_abs_next_day_move_pct": avg("next_day_move_pct"),
+            "avg_abs_event_day_move_pct": avg("event_day_move_pct"),
+            "averages_note": "Use next-day averages for after-close reporters and event-day averages for pre-market reporters; the 2-day move_pct overstates a one-session reaction.",
             "note": "Event date = 8-K filing date. move_pct spans prior close to next close (covers pre-market and after-close releases); use next_day_move_pct or event_day_move_pct once the release time is known."}
 
 
@@ -246,17 +249,22 @@ def calendar(ticker):
     # Keyless estimate: same cadence as the last releases (8-K Item 2.02 dates)
     try:
         co = edgar.resolve(ticker)
-        rel = [r["filed"] for r in edgar.recent_filings(co["cik"], {"8-K"}, limit=300) if "2.02" in (r.get("items") or "")][:5]
+        rel = [r["filed"] for r in edgar.recent_filings(co["cik"], {"8-K"}, limit=400) if "2.02" in (r.get("items") or "")][:8]
     except SystemExit:
         rel = []
-    est = None
-    if rel:
-        last = datetime.strptime(rel[0], "%Y-%m-%d").date()
-        est = last + timedelta(days=91)
+    est, basis = None, None
+    dates = [datetime.strptime(d, "%Y-%m-%d").date() for d in rel]
+    # Same quarter last year + 364 days keeps the weekday and the company's seasonal timing.
+    cands = sorted(d + timedelta(days=364) for d in dates if d + timedelta(days=364) >= today - timedelta(days=3))
+    if cands:
+        est, basis = cands[0], "same quarter last year + 364 days"
+    elif dates:
+        est = dates[0] + timedelta(days=91)
         while est < today:
             est += timedelta(days=91)
-    return {"available": False, "past_release_dates": rel, "estimated_next": est.isoformat() if est else None,
-            "hint": "Estimate assumes a ~91-day cadence. Confirm the date on the company's investor-relations site or by web search."}
+        basis = "~91-day cadence (no release a year ago in the data)"
+    return {"available": False, "past_release_dates": rel, "estimated_next": est.isoformat() if est else None, "estimate_basis": basis,
+            "hint": "Estimate only. Confirm the date on the company's investor-relations site or by web search."}
 
 
 def status():

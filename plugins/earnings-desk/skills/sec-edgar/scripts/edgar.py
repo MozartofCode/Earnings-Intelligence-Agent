@@ -30,6 +30,7 @@ Commands
   peers TICKER [--limit 15]        Companies sharing the same SIC code (via EDGAR browse)
 """
 import argparse
+import collections
 import gzip
 import hashlib
 import html
@@ -791,13 +792,14 @@ def main(argv=None):
     elif a.cmd == "insiders":
         out = dict(co, **insiders(cik, a.days, a.limit))
         if a.brief:
-            cols = ["date", "insider", "role", "code", "shares", "price", "value", "shares_after", "10b5_1_plan"]
+            cols = ["date", "insider", "role", "code", "shares", "price", "value", "shares_after", "10b5_1_plan", "url"]
             txs = out.pop("transactions")
             key = [t for t in txs if t["code"] in ("P", "S")]
             other = sorted([t for t in txs if t["code"] not in ("P", "S")], key=lambda t: -(t["value"] or t["shares"] or 0))[:15]
             out["open_market"] = {"columns": cols, "rows": [[t.get(c) for c in cols] for t in key]}
             out["other_largest"] = {"columns": cols, "rows": [[t.get(c) for c in cols] for t in other]}
             out["codes"] = TX_CODES
+            out["count_by_code"] = dict(collections.Counter(t["code"] for t in txs))
             print(json.dumps(out, separators=(",", ":"), default=str))
             return
     elif a.cmd == "peers":

@@ -308,6 +308,7 @@ footer { margin-top: 40px; padding-top: 18px; border-top: 2px solid var(--ink); 
       var s = c.spec, type = s.type || "bar";
       var ds = (s.datasets || []).map(function (d, i) {
         var col = palette[i % palette.length];
+        if (d.axis === "right") d = Object.assign({ yAxisID: "y2" }, d);
         return Object.assign({ backgroundColor: (d.type || type) === "line" ? col : col + "cc", borderColor: col, borderWidth: (d.type || type) === "line" ? 2.5 : 0, borderRadius: 3, pointRadius: 2.5, tension: 0.25 }, d);
       });
       live.push(new Chart(document.getElementById(c.id), {
@@ -316,7 +317,9 @@ footer { margin-top: 40px; padding-top: 18px; border-top: 2px solid var(--ink); 
         options: {
           responsive: true, maintainAspectRatio: false,
           plugins: { title: { display: !!s.title, text: s.title, align: "start", color: cssVar("--ink"), font: { size: 13, weight: "600" } }, legend: { display: ds.length > 1, position: "bottom", labels: { boxWidth: 10, boxHeight: 10 } } },
-          scales: type === "pie" || type === "doughnut" ? {} : { x: { grid: { display: false } }, y: { grid: { color: cssVar("--rule") }, ticks: { callback: function (v) { return fmt(v, s.yFormat); } } } }
+          scales: type === "pie" || type === "doughnut" ? {} : Object.assign(
+            { x: { grid: { display: false } }, y: { grid: { color: cssVar("--rule") }, ticks: { callback: function (v) { return fmt(v, s.yFormat); } } } },
+            ds.some(function (d) { return d.axis === "right"; }) ? { y2: { position: "right", grid: { display: false }, ticks: { callback: function (v) { return fmt(v, s.y2Format); } } } } : {})
         }
       }));
     });

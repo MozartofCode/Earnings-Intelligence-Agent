@@ -72,7 +72,7 @@ def to_markdown(d):
         L.append("\n".join([
             "| " + " | ".join(k["label"] for k in d["kpis"]) + " |",
             "|" + "---|" * len(d["kpis"]),
-            "| " + " | ".join("%s%s" % (k["value"], (" (%s)" % k["delta"]) if k.get("delta") else "") for k in d["kpis"]) + " |"]))
+            "| " + " | ".join("%s%s" % (k["value"], ((" " + k["delta"]) if str(k["delta"]).startswith("(") else (" (%s)" % k["delta"])) if k.get("delta") else "") for k in d["kpis"]) + " |"]))
     if d.get("summary"):
         L.append("## The short version\n\n" + d["summary"])
     for s in d.get("sections", []):
