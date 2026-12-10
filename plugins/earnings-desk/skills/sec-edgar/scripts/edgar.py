@@ -186,12 +186,16 @@ METRICS = {
     "income_tax": (["IncomeTaxExpenseBenefit"], "flow"),
     "net_income": (["NetIncomeLoss", "ProfitLoss", "NetIncomeLossAvailableToCommonStockholdersBasic"], "flow"),
     "eps_diluted": (["EarningsPerShareDiluted", "EarningsPerShareBasicAndDiluted"], "flow"),
-    "shares_diluted": (["WeightedAverageNumberOfDilutedSharesOutstanding"], "flow"),
+    "shares_diluted": (["WeightedAverageNumberOfDilutedSharesOutstanding", "WeightedAverageNumberOfShareOutstandingBasicAndDiluted"], "flow"),
     "da": (["DepreciationDepletionAndAmortization", "DepreciationAndAmortization", "DepreciationAmortizationAndAccretionNet", "Depreciation"], "flow"),
     "sbc": (["ShareBasedCompensation", "AllocatedShareBasedCompensationExpense"], "flow"),
     "operating_cash_flow": (["NetCashProvidedByUsedInOperatingActivities", "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations"], "flow"),
     "capex": (["PaymentsToAcquirePropertyPlantAndEquipment", "PaymentsToAcquireProductiveAssets"], "flow"),
-    "acquisitions": (["PaymentsToAcquireBusinessesNetOfCashAcquired"], "flow"),
+    "acquisitions": (["PaymentsToAcquireBusinessesNetOfCashAcquired", "PaymentsToAcquireBusinessesNetOfCashAcquiredAndPurchasesOfIntangibleAndOtherAssets", "PaymentsToAcquireBusinessesGross"], "flow"),
+    "debt_issued": (["ProceedsFromIssuanceOfLongTermDebt", "ProceedsFromIssuanceOfDebt", "ProceedsFromIssuanceOfSeniorLongTermDebt", "ProceedsFromDebtNetOfIssuanceCosts"], "flow"),
+    "debt_repaid": (["RepaymentsOfLongTermDebt", "RepaymentsOfDebt", "RepaymentsOfSeniorDebt"], "flow"),
+    "stock_issued": (["ProceedsFromIssuanceOfCommonStock", "ProceedsFromIssuanceOrSaleOfEquity", "ProceedsFromStockOptionsExercised"], "flow"),
+    "rsu_tax_withholding": (["PaymentsRelatedToTaxWithholdingForShareBasedCompensation"], "flow"),
     "finance_lease_principal": (["FinanceLeasePrincipalPayments"], "flow"),
     "finance_lease_rou_additions": (["RightOfUseAssetObtainedInExchangeForFinanceLeaseLiability"], "flow"),
     "buybacks": (["PaymentsForRepurchaseOfCommonStock"], "flow"),
@@ -286,6 +290,72 @@ def _series_for_tag(facts, tag, kind):
     return (annual, quarterly, instants), unit
 
 
+SPLIT_FACTORS = (2, 3, 4, 5, 6, 8, 10, 15, 20, 25, 30, 40, 50)
+
+
+def _basis_factor(value, ref):
+    """Split factor that puts `value` (a share count) on the basis of `ref` (today's
+    count): 1.0 for normal drift (within ~25%), k or 1/k for a clean split multiple."""
+    if not value or not ref:
+        return 1.0
+    r = ref / value
+    if 0.75 <= r <= 1.33:
+        return 1.0
+    cands = [(abs(r / k - 1), float(k)) for k in SPLIT_FACTORS] + [(abs(r * k - 1), 1.0 / k) for k in SPLIT_FACTORS]
+    err, f = min(cands)
+    return f if err < 0.25 else 1.0
+
+
+def _split_adjust(out):
+    """Put per-share data on today's share basis after stock splits.
+
+    Compares every period to today's diluted share count: share counts directly,
+    EPS through its implied share count (net income / EPS). A clean multiple
+    (2x, 4x, 10x ...) beyond normal drift means that period is on a pre-split
+    basis and is rescaled. Derived quarters (FY minus three quarters) are then
+    recomputed, which removes artifacts like a negative Q4 EPS across a split."""
+    recent = [r["val"] for r in out["quarterly"].get("shares_diluted", []) if r.get("val")][-2:]
+    if not recent:
+        return
+    ref = sorted(recent)[len(recent) // 2]
+    ni = {(blk, r["end"]): r["val"] for blk in ("quarterly", "annual") for r in out[blk].get("net_income", [])}
+    changed, factors = 0, set()
+    for blk in ("quarterly", "annual"):
+        for m in ("shares_diluted", "shares_outstanding", "eps_diluted"):
+            for r in out[blk].get(m, []):
+                v = r.get("val")
+                if not v:
+                    continue
+                if m == "eps_diluted":
+                    n = ni.get((blk, r["end"]))
+                    if not n or abs(v) < 0.01 or (n > 0) != (v > 0):
+                        continue
+                    implied = n / v
+                    if blk == "quarterly" and r.get("derived"):
+                        continue  # recomputed below
+                    f = _basis_factor(implied, ref)
+                    if f != 1.0:
+                        r["val"] = round(v / f, 4)
+                else:
+                    f = _basis_factor(v, ref)
+                    if f != 1.0:
+                        r["val"] = v * f
+                if f != 1.0:
+                    r["split_adjusted"] = f
+                    factors.add(f)
+                    changed += 1
+    q = out["quarterly"].get("eps_diluted", [])
+    annual = {r["end"]: r["val"] for r in out["annual"].get("eps_diluted", [])}
+    for r in q:
+        if r.get("derived") and r["end"] in annual:
+            prior = [x for x in q if x["end"] < r["end"] and _days(x["end"], r["end"]) < 345 and not x.get("derived")][-3:]
+            if len(prior) == 3:
+                r["val"] = round(annual[r["end"]] - sum(x["val"] for x in prior), 4)
+    if changed:
+        out["split_adjustments"] = {"points_rescaled": changed, "factors": sorted(factors, reverse=True),
+                                    "note": "Per-share data restated to today's share basis (stock splits)."}
+
+
 def build_facts(cik, n_quarters=12, n_years=6):
     facts = fetch_json("https://data.sec.gov/api/xbrl/companyfacts/CIK%s.json" % cik10(cik), ttl_hours=12)
     out = {"entity": facts.get("entityName"), "cik": cik, "annual": {}, "quarterly": {}, "tags_used": {}, "units": {}}
@@ -319,10 +389,10 @@ def build_facts(cik, n_quarters=12, n_years=6):
         if kind == "instant":
             # annual balance-sheet points = fiscal year ends, matched to revenue/NI year ends later
             out["annual"][metric] = [{"end": r["end"], "val": r["val"], "accn": r["accn"]} for r in a]
-            out["quarterly"][metric] = [{"end": r["end"], "val": r["val"], "accn": r["accn"]} for r in q][-n_quarters:]
+            out["quarterly"][metric] = [{"end": r["end"], "val": r["val"], "accn": r["accn"]} for r in q][-(n_quarters + 4):]
         else:
             out["annual"][metric] = [{"end": r["end"], "fy": int(r["end"][:4]), "val": r["val"], "accn": r["accn"]} for r in a][-n_years:]
-            out["quarterly"][metric] = [{"end": r["end"], "val": r["val"], "accn": r["accn"], "derived": bool(r.get("derived"))} for r in q][-n_quarters:]
+            out["quarterly"][metric] = [{"end": r["end"], "val": r["val"], "accn": r["accn"], "derived": bool(r.get("derived"))} for r in q][-(n_quarters + 4):]
     # Trim instant annual series to fiscal-year-end dates seen in flow metrics
     fy_ends = set()
     for m in ("revenue", "net_income", "operating_cash_flow"):
@@ -332,6 +402,19 @@ def build_facts(cik, n_quarters=12, n_years=6):
         for metric, (tags, kind) in METRICS.items():
             if kind == "instant" and metric in out["annual"]:
                 out["annual"][metric] = [r for r in out["annual"][metric] if r["end"] in fy_ends][-n_years:]
+    latest = max([r["end"] for r in out["quarterly"].get("revenue", [])] + [r["end"] for r in out["annual"].get("revenue", [])] or [None]) if out["quarterly"].get("revenue") or out["annual"].get("revenue") else None
+    if latest:
+        stale = []
+        for m in list(out["annual"]):
+            ends = [r["end"] for r in out["annual"].get(m, [])] + [r["end"] for r in out["quarterly"].get(m, [])]
+            if ends and _days(max(ends), latest) > 730:
+                out["annual"].pop(m, None); out["quarterly"].pop(m, None); out["tags_used"].pop(m, None)
+                stale.append(m)
+        if stale:
+            out["stale_tags_dropped"] = stale
+    _split_adjust(out)
+    for m in out["quarterly"]:
+        out["quarterly"][m] = out["quarterly"][m][-n_quarters:]
     return out
 
 
