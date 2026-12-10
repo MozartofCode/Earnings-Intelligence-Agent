@@ -34,7 +34,7 @@ Over a decade, what management does with the cash matters as much as how much ca
 ## Workflow
 1. **Ten years of cash flows and returns**
    ```bash
-   python3 ${CLAUDE_SKILL_DIR}/../financial-statements/scripts/statements.py TICKER --years 10 --quarters 8 > .earnings-desk/work/TICKER-st.json
+   python3 ${CLAUDE_SKILL_DIR}/../financial-statements/scripts/statements.py TICKER --years 10 --quarters 8 --brief --fields buybacks,dividends_paid,acquisitions,goodwill,sbc,capex,operating_cash_flow,shares_diluted,total_debt > .earnings-desk/work/TICKER-st.json
    ```
    Per year use `operating_cash_flow`, `capex`, `fcf`, `acquisitions`, `buybacks`, `dividends_paid`, `sbc`, `total_debt`, `net_debt`, `cash`, `goodwill`, `shares_diluted`, `roic_pct`, `eps_diluted`. `acquisitions` is null for many companies that tag deals differently (MSFT is null even with Activision in FY24). When it's null, read the 10-K cash flow statement, and treat a goodwill jump as the tell (MSFT goodwill went from $67.9B to $119.2B in FY24).
 

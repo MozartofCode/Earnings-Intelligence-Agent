@@ -149,6 +149,7 @@ def main():
     p.add_argument("--new-accession", help="exact accession for the newer filing (overrides --new)")
     p.add_argument("--old-accession", help="exact accession for the older filing (overrides --old)")
     p.add_argument("--files", nargs=2, metavar=("OLD", "NEW"))
+    p.add_argument("--brief", action="store_true", help="top 15 of each list, text trimmed to 350 chars, compact JSON (stats and lexicon unchanged)")
     a = p.parse_args()
     if a.files:
         old, new = (open(f).read() for f in a.files)
@@ -167,7 +168,15 @@ def main():
         meta = dict(co, form=a.form, section=a.section, new_filing=n["filing"], old_filing=o["filing"],
                     new_saved_to=n["saved_to"], old_saved_to=o["saved_to"])
     out = dict(meta, **diff(old, new, a.max_items))
-    print(json.dumps(out, indent=2, default=str))
+    if a.brief:
+        cut = lambda t, n: t if len(t) <= n else t[:n] + "…"
+        out["added"] = [dict(x, text=cut(x["text"], 350)) for x in out["added"][:15]]
+        out["removed"] = [dict(x, text=cut(x["text"], 350)) for x in out["removed"][:15]]
+        out["changed"] = [{"similarity": x["similarity"], "priority_terms": x["priority_terms"], "redline": cut(x["redline"], 350)} for x in out["changed"][:15]]
+        out["brief_note"] = "Top 15 per list, trimmed. Full text: new_saved_to / old_saved_to, or re-run without --brief."
+        print(json.dumps(out, separators=(",", ":"), default=str))
+    else:
+        print(json.dumps(out, indent=2, default=str))
 
 
 if __name__ == "__main__":

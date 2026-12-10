@@ -51,7 +51,7 @@ Scripts are relative to this skill folder. Set `SEC_USER_AGENT` first (see `sec-
 
 3. **Five-year financials and trailing twelve months**
    ```bash
-   python3 ${CLAUDE_SKILL_DIR}/../financial-statements/scripts/statements.py TICKER --years 5 --quarters 8
+   python3 ${CLAUDE_SKILL_DIR}/../financial-statements/scripts/statements.py TICKER --years 5 --quarters 8 --brief
    ```
    Use `annual[]` for the table (revenue, growth, gross and operating margin, net income, diluted EPS, FCF, FCF margin, ROIC, diluted shares) and `ttm` for valuation. Check `missing_metrics` and `derived_quarter` flags.
 
@@ -63,7 +63,7 @@ Scripts are relative to this skill folder. Set `SEC_USER_AGENT` first (see `sec-
 
 5. **Insiders** (snapshot only; use `insider-ownership` for the full read)
    ```bash
-   python3 ${CLAUDE_SKILL_DIR}/../sec-edgar/scripts/edgar.py insiders TICKER --days 180
+   python3 ${CLAUDE_SKILL_DIR}/../sec-edgar/scripts/edgar.py insiders TICKER --days 180 --brief
    ```
    Report open-market buys (code P) vs. sales (code S), unique buyers and total values. Ignore grants (A), tax withholding (F) and gifts (G) for signal purposes.
 

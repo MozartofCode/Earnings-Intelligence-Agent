@@ -47,12 +47,12 @@ Indexes count **only original filings of the chosen form**, newest first. Amendm
 
 2. **Run the diffs the question needs.** For a risk-factors question, run `1A` (add `3` and `9a` if legal or controls matter). For a full filing review, run all six below. Full set (10-K, then 10-Q year-on-year):
    ```bash
-   python3 ${CLAUDE_SKILL_DIR}/scripts/diff_sections.py TICKER --section 1A > .earnings-desk/work/TICKER-diff-1a.json
-   python3 ${CLAUDE_SKILL_DIR}/scripts/diff_sections.py TICKER --section 7 > .earnings-desk/work/TICKER-diff-mdna.json
-   python3 ${CLAUDE_SKILL_DIR}/scripts/diff_sections.py TICKER --section 3 > .earnings-desk/work/TICKER-diff-legal.json
-   python3 ${CLAUDE_SKILL_DIR}/scripts/diff_sections.py TICKER --section 9a > .earnings-desk/work/TICKER-diff-9a.json
-   python3 ${CLAUDE_SKILL_DIR}/scripts/diff_sections.py TICKER --section "Critical Accounting" > .earnings-desk/work/TICKER-diff-cap.json
-   python3 ${CLAUDE_SKILL_DIR}/scripts/diff_sections.py TICKER --form 10-Q --section mdna --old 3 > .earnings-desk/work/TICKER-diff-q-mdna.json
+   python3 ${CLAUDE_SKILL_DIR}/scripts/diff_sections.py TICKER --section 1A --brief > .earnings-desk/work/TICKER-diff-1a.json
+   python3 ${CLAUDE_SKILL_DIR}/scripts/diff_sections.py TICKER --section 7 --brief > .earnings-desk/work/TICKER-diff-mdna.json
+   python3 ${CLAUDE_SKILL_DIR}/scripts/diff_sections.py TICKER --section 3 --brief > .earnings-desk/work/TICKER-diff-legal.json
+   python3 ${CLAUDE_SKILL_DIR}/scripts/diff_sections.py TICKER --section 9a --brief > .earnings-desk/work/TICKER-diff-9a.json
+   python3 ${CLAUDE_SKILL_DIR}/scripts/diff_sections.py TICKER --section "Critical Accounting" --brief > .earnings-desk/work/TICKER-diff-cap.json
+   python3 ${CLAUDE_SKILL_DIR}/scripts/diff_sections.py TICKER --form 10-Q --section mdna --old 3 --brief > .earnings-desk/work/TICKER-diff-q-mdna.json
    ```
    Output JSON: `new_filing`, `old_filing` (form, filed, period, accession, url), `stats` (paragraph counts, added, removed, changed, unchanged, word counts, `word_delta_pct`), `added[]` and `removed[]` (each `text` up to 1,500 chars plus `priority_terms`, sorted with priority hits first and then by length), `changed[]` (`similarity`, inline `redline` with `[-deleted-]` and `{+inserted+}`, `new`, `priority_terms`), `lexicon_per_10k_words` (old, new, delta per category), `truncated` (more items than `--max-items`).
 

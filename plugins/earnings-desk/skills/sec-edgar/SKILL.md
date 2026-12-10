@@ -39,11 +39,11 @@ Scripts live in `scripts/` next to this file. Other skills reach them at `${CLAU
 | Ticker → CIK, name, exchange | `python3 ${CLAUDE_SKILL_DIR}/scripts/edgar.py cik NVDA` |
 | Profile + latest filings | `python3 ${CLAUDE_SKILL_DIR}/scripts/edgar.py profile NVDA` |
 | Filing list | `python3 ${CLAUDE_SKILL_DIR}/scripts/edgar.py filings NVDA --forms 10-K,10-Q,8-K --limit 12` |
-| Normalized financials (35 metrics, annual + quarterly) | `python3 ${CLAUDE_SKILL_DIR}/scripts/edgar.py facts NVDA --periods 12 --annual 6` |
+| Normalized financials (35 metrics, annual + quarterly) | `python3 ${CLAUDE_SKILL_DIR}/scripts/edgar.py facts NVDA --periods 12 --annual 6 --brief` |
 | One raw XBRL tag | `python3 ${CLAUDE_SKILL_DIR}/scripts/edgar.py concept NVDA RevenueFromContractWithCustomerExcludingAssessedTax` |
 | Filing text, one section | `python3 ${CLAUDE_SKILL_DIR}/scripts/edgar.py filing-text NVDA --form 10-K --section 1A` (sections: `1`, `1A`, `1C`, `3`, `7`/`mdna`, `7A`, `8`, `9A`, or heading text; `--index 1` = prior filing) |
 | Latest earnings press release | `python3 ${CLAUDE_SKILL_DIR}/scripts/edgar.py earnings-release NVDA > .earnings-desk/work/NVDA-er0.json` (`--index 1` = previous quarter; `--accession` picks any specific 8-K; default 150k chars, each exhibit marked `===== EXHIBIT: … =====`) |
-| Insider transactions | `python3 ${CLAUDE_SKILL_DIR}/scripts/edgar.py insiders NVDA --days 180` |
+| Insider transactions | `python3 ${CLAUDE_SKILL_DIR}/scripts/edgar.py insiders NVDA --days 180 --brief` |
 | SIC peer universe | `python3 ${CLAUDE_SKILL_DIR}/scripts/edgar.py peers NVDA` (a starting list only; refine by business model) |
 | Quote / market cap | `python3 ${CLAUDE_SKILL_DIR}/scripts/market.py quote NVDA` |
 | Price history | `python3 ${CLAUDE_SKILL_DIR}/scripts/market.py history NVDA --range 2y` |
@@ -53,6 +53,8 @@ Scripts live in `scripts/` next to this file. Other skills reach them at `${CLAU
 | EPS surprise history (key needed) | `python3 ${CLAUDE_SKILL_DIR}/scripts/market.py surprises NVDA` |
 | Next earnings date | `python3 ${CLAUDE_SKILL_DIR}/scripts/market.py calendar NVDA` |
 | Render a report | `python3 ${CLAUDE_SKILL_DIR}/scripts/render_report.py report.json --out-dir earnings-desk-reports` |
+
+**Keep context lean:** `statements.py`, `edgar.py facts`, `edgar.py insiders` and `diff_sections.py` accept `--brief`, a compact digest (money in $B, column-oriented, top items only) that is 4–9× smaller than the full output. Use it whenever you read results into context; `statements.py --brief --fields a,b` adds extra columns. Run without `--brief` only when you need every field.
 
 Long filing text is saved to disk (`saved_to` in the JSON). Use `grep`/`Read` on that file rather than pulling hundreds of thousands of characters into context.
 

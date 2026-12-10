@@ -46,12 +46,12 @@ A short report mixes three things: facts you can check, inferences from those fa
    python3 ${CLAUDE_SKILL_DIR}/scripts/evidence.py search TICKER --terms "related party|related parties,<named entity>,<named person>" --forms 10-K,10-Q --n 4 > .earnings-desk/work/TICKER-ev-1.json
    # terms are literal phrases; use --term "phrase, with comma" for phrases containing commas
    # numbers behind accounting claims
-   python3 ${CLAUDE_SKILL_DIR}/../financial-statements/scripts/statements.py TICKER --years 6 --quarters 8 > .earnings-desk/work/TICKER-st.json
+   python3 ${CLAUDE_SKILL_DIR}/../financial-statements/scripts/statements.py TICKER --years 6 --quarters 8 --brief > .earnings-desk/work/TICKER-st.json
    python3 ${CLAUDE_SKILL_DIR}/../forensic-accounting/scripts/scores.py TICKER > .earnings-desk/work/TICKER-scores.json
    # insider selling claims
-   python3 ${CLAUDE_SKILL_DIR}/../sec-edgar/scripts/edgar.py insiders TICKER --days 365 --limit 150 > .earnings-desk/work/TICKER-insiders.json
+   python3 ${CLAUDE_SKILL_DIR}/../sec-edgar/scripts/edgar.py insiders TICKER --days 365 --limit 150 --brief > .earnings-desk/work/TICKER-insiders.json
    # language the company added or removed around the report
-   python3 ${CLAUDE_SKILL_DIR}/../filing-diff/scripts/diff_sections.py TICKER --section 1A > .earnings-desk/work/TICKER-diff-1a.json
+   python3 ${CLAUDE_SKILL_DIR}/../filing-diff/scripts/diff_sections.py TICKER --section 1A --brief > .earnings-desk/work/TICKER-diff-1a.json
    ```
    Read the full filing text at `saved_to` for context around every snippet you rely on. One snippet out of context is not evidence.
 

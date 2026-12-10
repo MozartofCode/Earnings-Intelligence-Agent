@@ -33,13 +33,13 @@ Most research is a bull case wearing a lab coat. This skill forces real adversar
 ### 1. Shared fact base (both sides use the same facts)
 Build a compact fact pack *before* either side argues, so the debate is about interpretation, not about whose numbers are right. Commands are relative to this skill folder:
 ```bash
-python3 ${CLAUDE_SKILL_DIR}/../financial-statements/scripts/statements.py TICKER --years 5 --quarters 8
+python3 ${CLAUDE_SKILL_DIR}/../financial-statements/scripts/statements.py TICKER --years 5 --quarters 8 --brief
 python3 ${CLAUDE_SKILL_DIR}/../sec-edgar/scripts/edgar.py earnings-release TICKER
 python3 ${CLAUDE_SKILL_DIR}/../sec-edgar/scripts/edgar.py filing-text TICKER --form 10-K --section 1A
-python3 ${CLAUDE_SKILL_DIR}/../filing-diff/scripts/diff_sections.py TICKER --form 10-K --section 1A
+python3 ${CLAUDE_SKILL_DIR}/../filing-diff/scripts/diff_sections.py TICKER --form 10-K --section 1A --brief
 python3 ${CLAUDE_SKILL_DIR}/../forensic-accounting/scripts/scores.py TICKER
 python3 ${CLAUDE_SKILL_DIR}/../reverse-dcf/scripts/dcf.py TICKER --price P        # what's priced in (cite P)
-python3 ${CLAUDE_SKILL_DIR}/../sec-edgar/scripts/edgar.py insiders TICKER --days 365
+python3 ${CLAUDE_SKILL_DIR}/../sec-edgar/scripts/edgar.py insiders TICKER --days 365 --brief
 python3 ${CLAUDE_SKILL_DIR}/../sec-edgar/scripts/market.py quote TICKER
 ```
 Summarize it in ≤ 40 lines: growth and margin trajectory, balance sheet, implied expectations (reverse DCF), latest guidance, notable risk-factor changes, forensic flags and insider activity. Every line cites its source. If prior earnings-desk reports exist in `earnings-desk-reports/` (moat, comps, recap), include their verdicts.

@@ -46,7 +46,7 @@ Quantitative screens tell you **where** to dig. The filings tell you **whether**
 
 2. **Multi-year context.** Scores compare only the latest year with the prior one. Run the statements for the trend:
    ```bash
-   python3 ${CLAUDE_SKILL_DIR}/../financial-statements/scripts/statements.py TICKER --years 6 --quarters 8 > .earnings-desk/work/TICKER-st.json
+   python3 ${CLAUDE_SKILL_DIR}/../financial-statements/scripts/statements.py TICKER --years 6 --quarters 8 --brief > .earnings-desk/work/TICKER-st.json
    ```
    Check net income vs. OCF for each year, receivables growth vs. revenue growth, inventory growth vs. COGS growth, and goodwill and capex trends.
 
@@ -75,7 +75,7 @@ Quantitative screens tell you **where** to dig. The filings tell you **whether**
 
    `--index 0` is the most recent release. If the question is about a specific fiscal year, use the `filings` list to pick the release for that period (e.g. the Q4 release filed after the fiscal year end) rather than assuming index 0. Reconciliation tables sit near the end of the exhibit, so keep `--max-chars` large and grep the saved file for "Non-GAAP" or "reconciliation".
 
-6. **Language changes**: `python3 ${CLAUDE_SKILL_DIR}/../filing-diff/scripts/diff_sections.py TICKER --section 9a` shows whether controls wording changed. For accounting policies, diff the critical-estimates heading itself (e.g. `--section "Critical Accounting Estimates"`); if that pulls in unrelated MD&A, read the two saved filings (`new_saved_to`, `old_saved_to`) and compare the critical-estimates subsection by hand.
+6. **Language changes**: `python3 ${CLAUDE_SKILL_DIR}/../filing-diff/scripts/diff_sections.py TICKER --section 9a --brief` shows whether controls wording changed. For accounting policies, diff the critical-estimates heading itself (e.g. `--section "Critical Accounting Estimates"`); if that pulls in unrelated MD&A, read the two saved filings (`new_saved_to`, `old_saved_to`) and compare the critical-estimates subsection by hand.
 
 7. **Events after the 10-K.** Score the checklist as of the annual report, then list anything material filed since (8-K items 1.01, 2.03, 4.01, 4.02, 5.02, non-GAAP definition changes) in a separate **Since the 10-K** section, and say whether it changes the verdict.
 

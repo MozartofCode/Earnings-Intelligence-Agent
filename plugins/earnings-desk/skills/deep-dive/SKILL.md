@@ -96,7 +96,7 @@ Same Phase 0 and run dir, then do it yourself:
 ```bash
 python3 $S/sec-edgar/scripts/edgar.py profile T            > $RUN/data/profile.json
 python3 $S/sec-edgar/scripts/market.py quote T             > $RUN/data/quote.json
-python3 $S/financial-statements/scripts/statements.py T --years 5 --quarters 8 > $RUN/data/statements.json
+python3 $S/financial-statements/scripts/statements.py T --years 5 --quarters 8 --brief > $RUN/data/statements.json
 python3 $S/forensic-accounting/scripts/scores.py T --market-cap <mcap> > $RUN/data/scores.json
 python3 $S/reverse-dcf/scripts/dcf.py T --price <price>    > $RUN/data/dcf-reverse.json
 python3 $S/sec-edgar/scripts/edgar.py earnings-release T   > $RUN/data/release-0.json

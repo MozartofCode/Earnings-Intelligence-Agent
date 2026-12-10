@@ -580,6 +580,29 @@ def peers(cik, limit=15):
             "note": "SIC peers are alphabetical and include micro-caps. Treat them as a raw universe only; for large companies choose peers by business model and size yourself."}
 
 
+def facts_brief(f):
+    """Compact view of build_facts: per metric, {period_end: value} with money in $B."""
+    per_share = {"eps_diluted"}
+    shares = {"shares_diluted", "shares_outstanding"}
+    def conv(m, v):
+        if v is None:
+            return None
+        if m in per_share:
+            return round(v, 2)
+        return round(v / 1e9, 3 if m in shares else 2)
+    out = {k: f[k] for k in ("ticker", "name", "cik", "entity") if k in f}
+    out["units"] = "USD $B; shares in billions; EPS in USD. q = quarterly, a = annual; * after a date = derived quarter"
+    srcs = set()
+    for which, key in (("annual", "a"), ("quarterly", "q")):
+        block = {}
+        for m, rows in f.get(which, {}).items():
+            block[m] = {(r["end"] + ("*" if r.get("derived") else "")): conv(m, r["val"]) for r in rows}
+            srcs.update(r.get("accn") for r in rows if r.get("accn"))
+        out[key] = block
+    out["sources"] = sorted(srcs)
+    return out
+
+
 # ---------------------------------------------------------------- CLI
 
 def main(argv=None):
@@ -589,6 +612,7 @@ def main(argv=None):
     sp.add_parser("profile").add_argument("ticker")
     f = sp.add_parser("filings"); f.add_argument("ticker"); f.add_argument("--forms", default=""); f.add_argument("--limit", type=int, default=20)
     fa = sp.add_parser("facts"); fa.add_argument("ticker"); fa.add_argument("--periods", type=int, default=12); fa.add_argument("--annual", type=int, default=6)
+    fa.add_argument("--brief", action="store_true", help="compact: metric -> {period_end: value} in $B (shares in billions), sources listed once")
     c = sp.add_parser("concept"); c.add_argument("ticker"); c.add_argument("tag"); c.add_argument("--taxonomy", default="us-gaap")
     t = sp.add_parser("filing-text"); t.add_argument("ticker"); t.add_argument("--form", default="10-K"); t.add_argument("--index", type=int, default=0)
     t.add_argument("--section"); t.add_argument("--max-chars", type=int, default=60000)
@@ -596,6 +620,7 @@ def main(argv=None):
     t.add_argument("--include-amendments", action="store_true", help="count 10-K/A, 10-Q/A in --index")
     e = sp.add_parser("earnings-release"); e.add_argument("ticker"); e.add_argument("--index", type=int, default=0); e.add_argument("--max-chars", type=int, default=150000); e.add_argument("--accession", help="a specific 8-K by accession number (any item, e.g. a guarantee or exhibit-only 8-K)")
     i = sp.add_parser("insiders"); i.add_argument("ticker"); i.add_argument("--days", type=int, default=180); i.add_argument("--limit", type=int, default=40)
+    i.add_argument("--brief", action="store_true", help="summary plus open-market buys/sales and the 15 largest other transactions, as compact rows")
     pe = sp.add_parser("peers"); pe.add_argument("ticker"); pe.add_argument("--limit", type=int, default=15)
     a = p.parse_args(argv)
     if not a.cmd:
@@ -615,6 +640,10 @@ def main(argv=None):
         out = dict(co, filings=recent_filings(cik, forms, a.limit))
     elif a.cmd == "facts":
         out = dict(co, **build_facts(cik, a.periods, a.annual))
+        if a.brief:
+            out = facts_brief(out)
+            print(json.dumps(out, separators=(",", ":"), default=str))
+            return
     elif a.cmd == "concept":
         try:
             out = fetch_json("https://data.sec.gov/api/xbrl/companyconcept/CIK%s/%s/%s.json" % (cik10(cik), a.taxonomy, a.tag))
@@ -626,6 +655,16 @@ def main(argv=None):
         out = dict(co, **earnings_release(cik, a.index, a.max_chars, a.accession))
     elif a.cmd == "insiders":
         out = dict(co, **insiders(cik, a.days, a.limit))
+        if a.brief:
+            cols = ["date", "insider", "role", "code", "shares", "price", "value", "shares_after", "10b5_1_plan"]
+            txs = out.pop("transactions")
+            key = [t for t in txs if t["code"] in ("P", "S")]
+            other = sorted([t for t in txs if t["code"] not in ("P", "S")], key=lambda t: -(t["value"] or t["shares"] or 0))[:15]
+            out["open_market"] = {"columns": cols, "rows": [[t.get(c) for c in cols] for t in key]}
+            out["other_largest"] = {"columns": cols, "rows": [[t.get(c) for c in cols] for t in other]}
+            out["codes"] = TX_CODES
+            print(json.dumps(out, separators=(",", ":"), default=str))
+            return
     elif a.cmd == "peers":
         out = dict(co, **peers(cik, a.limit))
     print(json.dumps(out, indent=2, default=str))

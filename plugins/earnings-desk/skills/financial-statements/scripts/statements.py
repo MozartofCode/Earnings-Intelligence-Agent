@@ -169,11 +169,50 @@ def ttm(qrows):
     return out
 
 
+MONEY = {"revenue", "gross_profit", "operating_income", "net_income", "operating_cash_flow", "capex", "fcf", "fcf_incl_finance_leases",
+         "net_debt", "total_debt", "cash", "short_term_investments", "sbc", "ebitda", "buybacks", "dividends_paid", "finance_lease_liability",
+         "finance_lease_rou_additions", "equity", "da", "finance_lease_principal", "acquisitions", "receivables", "inventory",
+         "total_assets", "total_liabilities", "goodwill", "current_assets", "current_liabilities", "long_term_debt", "short_term_debt"}
+SHARES = {"shares_outstanding", "shares_diluted"}
+BRIEF_COLS = ["period_end", "fiscal_label", "revenue", "revenue_yoy_pct", "gross_margin_pct", "operating_income", "operating_margin_pct",
+              "net_income", "net_margin_pct", "ebitda", "eps_diluted", "eps_diluted_yoy_pct", "operating_cash_flow", "capex", "capex_pct_rev",
+              "fcf", "fcf_margin_pct", "fcf_incl_finance_leases", "ocf_to_ni", "cash_conversion", "sbc", "sbc_pct_rev", "roic_pct",
+              "cash", "total_debt", "net_debt", "receivables", "inventory", "goodwill", "dso", "dio", "dpo",
+              "share_count_yoy_pct", "tax_rate_pct", "derived_quarter"]
+
+
+def _b(k, v):
+    """Money to $B (2 dp); other numbers to 2 dp; keep None/bools/strings."""
+    if isinstance(v, bool) or v is None or isinstance(v, str):
+        return v
+    if k in MONEY or k in SHARES:
+        return round(v / 1e9, 3 if k in SHARES else 2)
+    return round(v, 2) if isinstance(v, float) else v
+
+
+def brief(out, extra=()):
+    """Compact digest: key metrics (plus any extra fields), column-oriented, money in $B."""
+    cols = BRIEF_COLS + [f for f in extra if f not in BRIEF_COLS]
+    tab = lambda rows: {"columns": cols, "rows": [[_b(c, r.get(c)) for c in cols] for r in rows]}
+    t = out.get("ttm") or {}
+    return dict(
+        {k: out[k] for k in ("ticker", "name", "cik") if k in out},
+        units="money in $B; shares in billions; per-share in USD; ratios in % or x; days for dso/dio",
+        ttm={k: _b(k, v) for k, v in t.items()},
+        annual=tab(out["annual"]), quarterly=tab(out["quarterly"]),
+        is_financial=out.get("is_financial", False), sources=out["sources"],
+        notes=["derived_quarter=true: computed from FY/YTD figures.", "FCF = OCF - capex; fcf_incl_finance_leases also subtracts finance-lease assets.",
+               "cash_conversion = FCF/NI; ocf_to_ni = OCF/NI; ROIC = NOPAT / avg(equity + debt). Run without --brief for every field."]
+        + ([out["notes"][-1]] if out.get("is_financial") else []))
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("ticker")
     p.add_argument("--years", type=int, default=5)
     p.add_argument("--quarters", type=int, default=8)
+    p.add_argument("--brief", action="store_true", help="compact digest of the key metrics (money in $B), about 9x smaller")
+    p.add_argument("--fields", default="", help="with --brief: extra row fields to include, e.g. buybacks,dividends_paid,acquisitions,goodwill,sbc")
     a = p.parse_args()
     co = edgar.resolve(a.ticker)
     facts = edgar.build_facts(co["cik"], n_quarters=a.quarters + 4, n_years=a.years + 1)
@@ -196,7 +235,10 @@ def main():
         out["is_financial"] = True
         out["notes"].append("Financial company (SIC %s): debt, net debt, gross margin, working-capital days, FCF and ROIC are not meaningful for banks/insurers "
                             "(deposits and funding sit outside these tags). Use capital ratios, credit costs, NIM/combined ratio and book value instead." % sic)
-    print(json.dumps(out, indent=2, default=str))
+    if a.brief:
+        print(json.dumps(brief(out, [f.strip() for f in a.fields.split(",") if f.strip()]), separators=(",", ":"), default=str))
+    else:
+        print(json.dumps(out, indent=2, default=str))
 
 
 if __name__ == "__main__":

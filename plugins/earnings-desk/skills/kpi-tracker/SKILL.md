@@ -44,7 +44,7 @@ Revenue is an output. KPIs are the engine: retention, pricing, volume, capacity,
    python3 ${CLAUDE_SKILL_DIR}/../sec-edgar/scripts/edgar.py filing-text TICKER --form 10-K --section mdna --index 0
    ```
    Long text is written to `saved_to`; `grep -n -i` it for the metric name and its synonyms (e.g. "net dollar retention", "dollar-based net expansion"). Q4 values usually appear only in the 10-K or the Q4 release. Record for every data point: period end, value, unit, exact definition wording, source accession, and whether it was restated.
-4. **Pull revenue and the core financials** for ratio KPIs and sanity checks: `python3 ${CLAUDE_SKILL_DIR}/../financial-statements/scripts/statements.py TICKER --quarters 12`. Derive KPIs the company implies but doesn't print (see framework), and label them **derived**.
+4. **Pull revenue and the core financials** for ratio KPIs and sanity checks: `python3 ${CLAUDE_SKILL_DIR}/../financial-statements/scripts/statements.py TICKER --quarters 12 --brief`. Derive KPIs the company implies but doesn't print (see framework), and label them **derived**.
 5. **Check definitions.** Compare the KPI definition text across filings. Any change (cohort basis, inclusion of acquisitions, "paid" vs. "active" users, trailing-12-month vs. point-in-time) creates a seam. Flag it and do not splice series across a definition change without saying so.
 6. **Compute trends** (framework), build the series table, pick the chart(s), assign the verdict.
 7. Write and render the report.

@@ -36,7 +36,7 @@ The most expensive mistake in investing is a thesis that quietly changes so you 
 1. **Get the user's thesis.** Ask what they believe and why, in plain words. If a recent `bull-bear-debate`, `moat-analysis` or `reverse-dcf` report exists in `earnings-desk-reports/`, use its key variables and implied expectations as raw material, and confirm them with the user.
 2. **Establish baselines** (commands relative to this skill folder):
    ```bash
-   python3 ${CLAUDE_SKILL_DIR}/../financial-statements/scripts/statements.py TICKER --years 5 --quarters 8
+   python3 ${CLAUDE_SKILL_DIR}/../financial-statements/scripts/statements.py TICKER --years 5 --quarters 8 --brief
    python3 ${CLAUDE_SKILL_DIR}/../sec-edgar/scripts/edgar.py earnings-release TICKER
    python3 ${CLAUDE_SKILL_DIR}/../reverse-dcf/scripts/dcf.py TICKER --price P          # what's priced in at the reference price
    python3 ${CLAUDE_SKILL_DIR}/../sec-edgar/scripts/market.py quote TICKER
@@ -50,12 +50,12 @@ The most expensive mistake in investing is a thesis that quietly changes so you 
 2. **Pull what's new since `last_reviewed`:**
    ```bash
    python3 ${CLAUDE_SKILL_DIR}/../sec-edgar/scripts/edgar.py filings TICKER --forms 10-K,10-Q,8-K --limit 10   # anything filed since last review?
-   python3 ${CLAUDE_SKILL_DIR}/../sec-edgar/scripts/edgar.py facts TICKER --periods 8 --annual 3               # latest reported KPIs
-   python3 ${CLAUDE_SKILL_DIR}/../financial-statements/scripts/statements.py TICKER --years 3 --quarters 8     # margins, growth, share count
+   python3 ${CLAUDE_SKILL_DIR}/../sec-edgar/scripts/edgar.py facts TICKER --periods 8 --annual 3 --brief               # latest reported KPIs
+   python3 ${CLAUDE_SKILL_DIR}/../financial-statements/scripts/statements.py TICKER --years 3 --quarters 8 --brief     # margins, growth, share count
    python3 ${CLAUDE_SKILL_DIR}/../sec-edgar/scripts/edgar.py earnings-release TICKER                           # results + guidance
-   python3 ${CLAUDE_SKILL_DIR}/../filing-diff/scripts/diff_sections.py TICKER --form 10-Q --section mdna        # what changed in MD&A
-   python3 ${CLAUDE_SKILL_DIR}/../filing-diff/scripts/diff_sections.py TICKER --form 10-K --section 1A          # new risks (annual)
-   python3 ${CLAUDE_SKILL_DIR}/../sec-edgar/scripts/edgar.py insiders TICKER --days 120
+   python3 ${CLAUDE_SKILL_DIR}/../filing-diff/scripts/diff_sections.py TICKER --form 10-Q --section mdna --brief        # what changed in MD&A
+   python3 ${CLAUDE_SKILL_DIR}/../filing-diff/scripts/diff_sections.py TICKER --form 10-K --section 1A --brief          # new risks (annual)
+   python3 ${CLAUDE_SKILL_DIR}/../sec-edgar/scripts/edgar.py insiders TICKER --days 120 --brief
    python3 ${CLAUDE_SKILL_DIR}/../sec-edgar/scripts/market.py quote TICKER
    ```
    For KPIs that aren't in XBRL (segment revenue, NRR, units), read them from the earnings release or the 10-Q segment note. Check `../forensic-accounting/scripts/scores.py TICKER` once a year, or if a kill criterion mentions accounting.

@@ -33,7 +33,7 @@ Insiders sell for many reasons but buy for one. This skill filters the noise of 
 ## Workflow
 1. **Form 4 transactions**
    ```bash
-   python3 ${CLAUDE_SKILL_DIR}/../sec-edgar/scripts/edgar.py insiders TICKER --days 365 --limit 150 > .earnings-desk/work/TICKER-insiders.json
+   python3 ${CLAUDE_SKILL_DIR}/../sec-edgar/scripts/edgar.py insiders TICKER --days 365 --limit 150 --brief > .earnings-desk/work/TICKER-insiders.json
    ```
    Output: `window_days`, `filings_scanned`, `parse_errors`, `summary` (`open_market_buys`, `buy_value`, `open_market_sales`, `sale_value`, `unique_buyers`, `sales_under_10b5_1`), and `transactions[]` with `filed`, `date`, `insider`, `role`, `code`, `type`, `acquired_disposed`, `shares`, `price`, `value`, `shares_after`, `10b5_1_plan` and `url`.
    Codes: **P** open-market buy, **S** open-market sale, A grant or award, M or X option exercise, F tax withholding, G gift, D disposition to issuer, C conversion, J other. **Only P and S carry signal.** F and A are mechanical, and G is estate planning.
