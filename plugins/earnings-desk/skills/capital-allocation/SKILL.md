@@ -34,9 +34,11 @@ Over a decade, what management does with the cash matters as much as how much ca
 ## Workflow
 1. **Ten years of cash flows and returns**
    ```bash
-   python3 ${CLAUDE_SKILL_DIR}/../financial-statements/scripts/statements.py TICKER --years 10 --quarters 8 --brief --fields buybacks,dividends_paid,acquisitions,goodwill,sbc,capex,operating_cash_flow,shares_diluted,total_debt > .earnings-desk/work/TICKER-st.json
+   python3 ${CLAUDE_SKILL_DIR}/../financial-statements/scripts/statements.py TICKER --years 10 --quarters 8 --brief --fields buybacks,dividends_paid,acquisitions,debt_issued,debt_repaid,stock_issued,rsu_tax_withholding,shares_diluted,equity,total_assets,shares_outstanding,fcf_after_sbc > .earnings-desk/work/TICKER-st.json
    ```
-   Per year use `operating_cash_flow`, `capex`, `fcf`, `acquisitions`, `buybacks`, `dividends_paid`, `sbc`, `total_debt`, `net_debt`, `cash`, `goodwill`, `shares_diluted`, `roic_pct`, `eps_diluted`. `acquisitions` is null for many companies that tag deals differently (MSFT is null even with Activision in FY24). When it's null, read the 10-K cash flow statement, and treat a goodwill jump as the tell (MSFT goodwill went from $67.9B to $119.2B in FY24).
+   `--fields` adds these columns to the default brief set. Per year use `operating_cash_flow`, `capex`, `fcf`, `debt_issued`, `debt_repaid`, `stock_issued`, `rsu_tax_withholding` (cash paid to net-settle employee awards: economically a buyback), `acquisitions`, `buybacks`, `dividends_paid`, `sbc`, `total_debt`, `net_debt`, `cash`, `goodwill`, `shares_diluted`, `roic_pct`, `eps_diluted`. `acquisitions` is null for many companies that tag deals differently (MSFT is null even with Activision in FY24). When it's null, the company uses a custom or combined tag (Alphabet: "Acquisitions, net of cash acquired, and purchases of intangible assets"): read the 10-K cash flow statement, and treat a goodwill jump as the tell (MSFT goodwill went from $67.9B to $119.2B in FY24). A null `shares_diluted` in early years usually means shares were tagged per share class (Alphabet before 2022): back them out as net income ÷ diluted EPS and label them derived. A null `dividends_paid` in recent quarters can mean a renamed line (e.g. once preferred stock exists): check the 10-Q.
+
+   **Then pull the latest 10-Q** (`edgar.py filing-text TICKER --form 10-Q --max-chars 500` and grep `saved_to` for "repurchase|dividend|issuance|borrowings|acquisition"). Allocation can change sharply after the last 10-K (buybacks paused, equity or preferred issued, a deal closed). An external raise (common, preferred, ATM or large debt) funding capex or deals is a key finding: grade it as a source of funds and say whether returns justify it.
 
 2. **Shares repurchased, to price the buybacks**
    ```bash
@@ -47,7 +49,7 @@ Over a decade, what management does with the cash matters as much as how much ca
 3. **Current price** for buyback ROI and dividend yield
    ```bash
    python3 ${CLAUDE_SKILL_DIR}/../sec-edgar/scripts/market.py quote TICKER
-   python3 ${CLAUDE_SKILL_DIR}/../sec-edgar/scripts/market.py history TICKER --range 10y   # optional: price path vs. buyback years
+   python3 ${CLAUDE_SKILL_DIR}/../sec-edgar/scripts/market.py history TICKER --range 10y > .earnings-desk/work/TICKER-px.json   # optional: summarize yearly averages with a short script; don't read the raw rows
    ```
 
 4. **Management's stated framework and the deals**

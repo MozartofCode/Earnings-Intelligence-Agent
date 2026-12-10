@@ -36,6 +36,7 @@ A disciplined three-statement read: growth, profitability, returns, cash and bal
    ```bash
    python3 ${CLAUDE_SKILL_DIR}/scripts/statements.py TICKER --years 5 --quarters 8 > .earnings-desk/work/TICKER-st.json
    ```
+   For a quick read use `--brief` (compact columns, money in $B, ~5 KB instead of ~35 KB; add lines with `--fields equity,total_assets`). The full output is the reference when you need every line.
    Output: `annual[]` and `quarterly[]` rows with core lines plus computed ratios, `ttm`, `missing_metrics`, `sources` (accession numbers) and `notes`. Field reference:
    - Lines: `revenue, cost_of_revenue, gross_profit, rnd, sga, operating_income, interest_expense, pretax_income, income_tax, net_income, eps_diluted, shares_diluted, da, sbc, operating_cash_flow, capex, acquisitions, buybacks, dividends_paid`, and balance sheet items `cash, short_term_investments, receivables, inventory, current_assets, ppe_net, goodwill, total_assets, accounts_payable, current_liabilities, long_term_debt, short_term_debt, total_liabilities, retained_earnings, equity, shares_outstanding`.
    - Computed: `fcf` (OCF − capex), `fcf_after_sbc`, `ebitda` (EBIT + D&A), `total_debt`, `net_debt`, `*_margin_pct`, `rnd_pct_rev`, `sbc_pct_rev`, `capex_pct_rev`, `cash_conversion` (FCF/NI), `tax_rate_pct`, `current_ratio`, `interest_coverage`, `net_debt_to_ebitda`, `dso`, `dio`, `dpo`, `roe_pct`, `roic_pct`, and growth `*_yoy_pct` for revenue, gross profit, operating income, net income, EPS, FCF and `share_count_yoy_pct`.
@@ -105,7 +106,10 @@ python3 ${CLAUDE_SKILL_DIR}/../sec-edgar/scripts/render_report.py .earnings-desk
 - **Insight over inventory.** Twenty ratios with no story is a failure. Every table should support a stated conclusion.
 - **Derived quarters.** Q4 (and quarters derived from YTD cash flows) are computed. Derived EPS is approximate because share counts differ. Flag it.
 - **Splits and restatements.** A share-count jump of 10x or 4x is usually a stock split in an unrestated older filing, not dilution (NVDA's FY23 row shows +889%). Restated prior years can differ from originally reported numbers. statements.py takes one value per period, so cite the accession.
-- **Tax-rate assumption in ROIC.** NOPAT uses the effective tax rate clamped to 0–35%, and falls back to 21% when the rate is missing or zero. Net-cash companies get a small invested capital and therefore very high ROIC. Say so.
+- **Tax-rate assumption in ROIC.** NOPAT uses the effective tax rate clamped to 0–35%, and falls back to 21% when the rate is missing or zero. Invested capital = equity + total debt (cash not subtracted). Large unrealized gains or one-off charges flow through equity and distort ROIC: name them.
+- **Stock splits.** Per-share data and share counts are restated to today's share basis; `split_adjustments` lists the factors applied.
+- **Media and streaming.** Content spending sits in operating cash flow and amortization in cost of revenue, so capex/D&A is not the reinvestment measure: compare cash content spend with content amortization (from the cash flow statement text).
+- **One-offs.** When pretax income sits far above or below operating income, find the non-operating item (fees, gains, legal charges) before quoting net margin or ROE.
 - **Fiscal calendars.** Label periods by end date or company fiscal label.
 - **Business-model fit.** Gross margin, DIO and capex ratios mean different things for software, retailers and utilities. Banks and insurers need different metrics entirely (NIM, efficiency ratio, CET1, combined ratio), so say so instead of printing nonsense.
 - **M&A distorts everything.** Acquisitions inflate growth, add goodwill, and change margins and DSO. Isolate them before concluding.

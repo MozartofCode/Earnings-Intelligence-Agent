@@ -4,7 +4,7 @@ For each industry: the KPIs that move the stock (★ = usually the swing KPI), w
 
 Thresholds are rules of thumb for orientation, not data. Always compare a company first with its own history, then with direct peers.
 
-Common SIC mapping hints (from `edgar.py profile`): 7372/7370-7379 software & internet, 3674 semis, 5311-5999 retail, 6021-6029 banks, 6311-6411 insurance, 6798 REITs, 2834-2836 pharma/biotech, 4512-4522 airlines, 7011 hotels, 4813-4899 telecom/media, 1311 E&P, 3711-3714 autos, 3720-3728 aerospace, 3560-3569/3530s machinery, 4911-4991 utilities. SIC codes are coarse; classify by business model.
+Common SIC mapping hints (from `edgar.py profile`): 7372/7370-7379 software & internet, 3674 semis, 5311-5999 retail, 6021-6029 banks, 6311-6411 insurance, 6798 REITs, 2834-2836 pharma/biotech, 4512-4522 airlines, 7011 hotels, 4813-4899 telecom/media, 7812-7841 streaming/entertainment, 1311 E&P, 3711-3714 autos, 3720-3728 aerospace, 3560-3569/3530s machinery, 4911-4991 utilities. SIC codes are coarse; classify by business model.
 
 ---
 

@@ -35,27 +35,33 @@ Insiders sell for many reasons but buy for one. This skill filters the noise of 
    ```bash
    python3 ${CLAUDE_SKILL_DIR}/../sec-edgar/scripts/edgar.py insiders TICKER --days 365 --limit 150 --brief > .earnings-desk/work/TICKER-insiders.json
    ```
-   Output: `window_days`, `filings_scanned`, `parse_errors`, `summary` (`open_market_buys`, `buy_value`, `open_market_sales`, `sale_value`, `unique_buyers`, `sales_under_10b5_1`), and `transactions[]` with `filed`, `date`, `insider`, `role`, `code`, `type`, `acquired_disposed`, `shares`, `price`, `value`, `shares_after`, `10b5_1_plan` and `url`.
+   Brief output: `window_days`, `covered_from`/`covered_to`, `window_truncated`, `parse_errors`, `summary` (`open_market_buys`, `buy_value`, `open_market_sales`, `sale_value`, `unique_buyers`, `sales_under_10b5_1`), `count_by_code` (use it for the one-line count of excluded A/F/G/M/C rows), `open_market` rows (date, insider, role, code, shares, price, value, shares_after, 10b5_1_plan, url) and the largest other transactions. Drop `--brief` only if you need every row.
    Codes: **P** open-market buy, **S** open-market sale, A grant or award, M or X option exercise, F tax withholding, G gift, D disposition to issuer, C conversion, J other. **Only P and S carry signal.** F and A are mechanical, and G is estate planning.
-   If `filings_scanned` equals `--limit`, the window was cut short, so raise `--limit` or say so.
+   If `window_truncated` is true, the window was cut short, so raise `--limit` or say so.
+   Judgment calls:
+   - **Sell-to-cover.** Code S sales right after an award vests, sized to cover tax, are mechanical even when filed as S (check the footnotes). The 10b5-1 flag comes from the filing checkbox or footnote text; read the footnote before calling a sale "planned" or "discretionary".
+   - **Plan purchases.** A P under a 10b5-1 purchase plan is still a buy with the insider's own money; weigh it slightly below a discretionary buy.
+   - **Class conversions (C).** At dual-class companies founders convert high-vote shares, then sell. Count the sale (S), not the conversion.
+   - **Multiple holding entities.** `shares_after` covers only the entity on that line. For "% of holdings sold", use total beneficial ownership from the proxy.
+   - **Scale.** With more than ~25 P/S rows, aggregate by insider in the table and list the largest trades only.
 
 2. **Planned sales and 13D/13G filings**
    ```bash
    python3 ${CLAUDE_SKILL_DIR}/../sec-edgar/scripts/edgar.py filings TICKER --forms "144,SCHEDULE 13D,SCHEDULE 13D/A,SC 13D,SC 13D/A,SCHEDULE 13G,SCHEDULE 13G/A,SC 13G,SC 13G/A" --limit 40
    ```
-   Form 144 means notice of a proposed sale by an affiliate: sales coming in the next 90 days. Schedule 13D means an active holder above 5% (activist intent). 13G means a passive holder above 5%. EDGAR renamed the forms from "SC 13D/G" to "SCHEDULE 13D/G" in late 2024, so query both names. Open a 13D's text (`index_url`) to read Item 4, "Purpose of Transaction".
+   Form 144 means notice of a proposed sale by an affiliate: sales coming in the next 90 days. Schedule 13D means an active holder above 5% (activist intent). 13G means a passive holder above 5%. EDGAR renamed the forms from "SC 13D/G" to "SCHEDULE 13D/G" in late 2024, so query both names. Open a 13D's text (`index_url`) to read Item 4, "Purpose of Transaction". **Check the subject company:** this lists filings in the company's own EDGAR folder, which includes 13D/13G filings the company made *about other issuers* (e.g. its stake in a startup). Open each and confirm the issuer is the company you are researching; holders' 13G filings about this company are often filed under the holder's CIK and may not appear here, so supplement with web search.
 
 3. **Ownership structure from the proxy**
    ```bash
-   python3 ${CLAUDE_SKILL_DIR}/../sec-edgar/scripts/edgar.py filing-text TICKER --form "DEF 14A" --max-chars 2000      # prints saved_to
-   grep -n -i -E "security ownership of certain beneficial owners|beneficial owner|class b|class c|votes per share|voting power|controlled company|sunset|pledg|hedging policy|stock ownership guideline" "<saved_to>" | head -50
+   python3 ${CLAUDE_SKILL_DIR}/../sec-edgar/scripts/edgar.py filing-text TICKER --form "DEF 14A" --max-chars 300      # you only need saved_to
+   grep -n -i -E "security ownership of certain beneficial owners|votes per share|voting power|controlled company|sunset|pledg|hedging policy|voting agreement" "<saved_to>" | cut -c1-300 | head -30
    ```
    Proxies have no "Item N." headings, so section extraction is unreliable. Grep the saved file (quote the path; it contains a space). Extract: insiders' and directors' combined % of shares and of **votes**, dual-class terms (votes per share, sunset clauses), founder control, "controlled company" exemptions, pledged shares, hedging and ownership-guideline policies.
 
 4. **Earnings dates for timing analysis**
    ```bash
    python3 ${CLAUDE_SKILL_DIR}/../sec-edgar/scripts/market.py reactions TICKER --n 8
-   python3 ${CLAUDE_SKILL_DIR}/../sec-edgar/scripts/market.py history TICKER --range 1y
+   python3 ${CLAUDE_SKILL_DIR}/../sec-edgar/scripts/market.py history TICKER --range 1y > .earnings-desk/work/TICKER-px.json   # read only the dates you need
    ```
    Use the 8-K Item 2.02 dates to place each P and S trade relative to earnings (most companies' trading windows open about 2 days after the release and close 2–4 weeks before quarter end). Use the price history to see whether buys came after drawdowns.
 

@@ -55,7 +55,8 @@ def nearest(series_idx, end, tol_days=20):
 def build_rows(facts, which):
     data = facts[which]
     flows = ["revenue", "cost_of_revenue", "gross_profit", "rnd", "sga", "selling_marketing", "g_and_a", "operating_income", "interest_expense", "pretax_income", "income_tax",
-             "net_income", "eps_diluted", "shares_diluted", "da", "sbc", "operating_cash_flow", "capex", "acquisitions", "buybacks", "dividends_paid", "finance_lease_principal", "finance_lease_rou_additions"]
+             "net_income", "eps_diluted", "shares_diluted", "da", "sbc", "operating_cash_flow", "capex", "acquisitions", "buybacks", "dividends_paid", "finance_lease_principal", "finance_lease_rou_additions",
+             "debt_issued", "debt_repaid", "stock_issued", "rsu_tax_withholding"]
     stocks = ["cash", "short_term_investments", "receivables", "inventory", "current_assets", "ppe_net", "goodwill", "total_assets", "accounts_payable",
               "current_liabilities", "long_term_debt", "short_term_debt", "total_liabilities", "retained_earnings", "equity", "shares_outstanding", "finance_lease_liability"]
     idx = {m: index_by_end(data.get(m)) for m in flows + stocks}
@@ -158,7 +159,8 @@ def ttm(qrows):
         return None
     out = {"periods": [r["period_end"] for r in last4]}
     for m in ("revenue", "gross_profit", "operating_income", "net_income", "eps_diluted", "operating_cash_flow", "capex", "sbc", "fcf", "ebitda", "buybacks", "dividends_paid", "da",
-              "finance_lease_rou_additions", "finance_lease_principal", "fcf_incl_finance_leases"):
+              "finance_lease_rou_additions", "finance_lease_principal", "fcf_incl_finance_leases",
+              "debt_issued", "debt_repaid", "stock_issued", "rsu_tax_withholding", "acquisitions"):
         vals = [r.get(m) for r in last4]
         out[m] = round(sum(vals), 4) if all(v is not None for v in vals) else None
     latest = qrows[-1]
@@ -172,7 +174,8 @@ def ttm(qrows):
 MONEY = {"revenue", "gross_profit", "operating_income", "net_income", "operating_cash_flow", "capex", "fcf", "fcf_incl_finance_leases",
          "net_debt", "total_debt", "cash", "short_term_investments", "sbc", "ebitda", "buybacks", "dividends_paid", "finance_lease_liability",
          "finance_lease_rou_additions", "equity", "da", "finance_lease_principal", "acquisitions", "receivables", "inventory",
-         "total_assets", "total_liabilities", "goodwill", "current_assets", "current_liabilities", "long_term_debt", "short_term_debt"}
+         "total_assets", "total_liabilities", "goodwill", "current_assets", "current_liabilities", "long_term_debt", "short_term_debt",
+         "debt_issued", "debt_repaid", "stock_issued", "rsu_tax_withholding", "fcf_after_sbc"}
 SHARES = {"shares_outstanding", "shares_diluted"}
 BRIEF_COLS = ["period_end", "fiscal_label", "revenue", "revenue_yoy_pct", "gross_margin_pct", "operating_income", "operating_margin_pct",
               "net_income", "net_margin_pct", "ebitda", "eps_diluted", "eps_diluted_yoy_pct", "operating_cash_flow", "capex", "capex_pct_rev",

@@ -33,10 +33,11 @@ A guide is only as good as the team that issues it. Some managements set bars th
 
 ## Workflow
 1. **Inventory the releases.**
-   `python3 ${CLAUDE_SKILL_DIR}/../sec-edgar/scripts/edgar.py filings TICKER --forms 8-K --limit 80` and keep those with items containing `2.02`. Then pull each release, saving to disk to protect context:
+   One call pulls the guidance lines from every release (N guide-actual pairs need N+1 releases, so 13 for 12 pairs):
    ```bash
-   for i in $(seq 0 11); do python3 ${CLAUDE_SKILL_DIR}/../sec-edgar/scripts/edgar.py earnings-release TICKER --index $i --max-chars 150000 > .earnings-desk/work/TICKER-er$i.json; done
+   python3 ${CLAUDE_SKILL_DIR}/../sec-edgar/scripts/edgar.py releases TICKER --n 13 --max-lines 15 > .earnings-desk/work/TICKER-guides.json
    ```
+   Each entry has filed date, accession, URL, the matching outlook lines and `saved_to` (full text). Grep the saved files for actuals ("Revenue was", "Capital expenditures", "effective tax rate") instead of reading whole releases. Confirm each release's headline quarter: the index lists 8-Ks with Item 2.02, which occasionally include a non-results filing.
    Some companies give guidance only on the call or in a separate investor presentation (often filed as Ex.99.2, which `earnings-release` includes when present). For call-only guidance, web search the transcript (IR site first) and cite it. Some guide only at an annual investor day: capture that too, with the date.
 2. **Extract every guide.** Search each release for "outlook", "guidance", "expects", "anticipates", "for the fourth quarter", "full year", "fiscal 20", "range", "approximately". For each statement record: issue date, accession, period guided (Q or FY, with fiscal label), metric, basis (GAAP / non-GAAP / constant currency / organic), low, high, midpoint, and any stated assumptions (FX rate, tax rate, share count, M&A excluded). Store as a table. Point estimates have low = high; "at least X" gets low = X and no high (note it).
 3. **Get the actuals.** For each guided period, the actual comes from the release reporting that period (same basis as the guide). Cross-check revenue, margins, EPS, capex with XBRL: `python3 ${CLAUDE_SKILL_DIR}/../financial-statements/scripts/statements.py TICKER --years 5 --quarters 12 --brief` or `python3 ${CLAUDE_SKILL_DIR}/../sec-edgar/scripts/edgar.py facts TICKER --periods 12 --annual 5 --brief`. Non-GAAP actuals come from the release reconciliation only.
@@ -50,11 +51,12 @@ A guide is only as good as the team that issues it. Some managements set bars th
 ### Pair-level metrics
 For each guided metric and period:
 - `surprise_vs_mid % = (actual − midpoint) / |midpoint|`. For margins, use bps: `actual − midpoint`.
-- `position`: below low / low half / high half / above high. **Hit** = actual ≥ low (for costs like capex or opex, "hit" means within range; overshoot is not automatically good).
+- `position`: below low / low half / high half / above high. **Hit** = actual ≥ low (for costs like capex or opex, "hit" means within range; overshoot is not automatically good, and an under-spend below the range is scored "favorable miss" and reported separately, not as a credibility failure). Qualitative guides ("mid-teens" tax rate = 14–16%, "low-teens" = 11–13%, "high-teens" = 17–19%, "similar to last quarter" = prior actual ±1pt) get converted ranges, labeled as converted. Score tax-rate guides excluding disclosed one-time items. Capex basis: some companies guide capex **including finance-lease principal payments** (Meta); match that basis before scoring.
 - `range_width % = (high − low) / midpoint`. Track it over time.
 - For EPS guides, separate how much of the beat came from the tax rate and share count vs. operations (reuse `earnings-recap` attribution when the data allows).
 
 ### Company-level metrics
+- **Companies that don't guide EPS or full-year revenue** (e.g. next-quarter revenue plus FY expense and capex ranges): score what they do guide, drop the empty rows from the scorecard, and say which standard metrics are not guided.
 - **Hit rate** = hits / guides, per metric and overall. Report `n` (fewer than 6 pairs = low confidence; say so).
 - **Average beat vs. own guide** = mean of `surprise_vs_mid`, and the median (less sensitive to one blow-out quarter).
 - **Consistency** = standard deviation of `surprise_vs_mid`. Low std + positive mean = a deliberate cushion.

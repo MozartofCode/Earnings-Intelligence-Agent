@@ -51,7 +51,7 @@ Definitions, the exact formula `statements.py` uses (where it computes the ratio
 
 | Metric | Formula used | Notes |
 |---|---|---|
-| ROIC | `NOPAT × periods_per_year / avg(equity + total_debt − cash − ST investments)`; NOPAT = operating income × (1 − tax rate clamped 0–35%, 21% fallback) | Null if average invested capital ≤ 0 |
+| ROIC | `NOPAT × periods_per_year / avg(equity + total_debt)` (cash is **not** subtracted, so net-cash firms are not inflated); NOPAT = operating income × (1 − tax rate clamped 0–35%, 21% fallback) | Null if average invested capital ≤ 0 |
 | ROE | `net_income × periods_per_year / avg(equity)` | Null if average equity ≤ 0 |
 | ROA | `net_income / total_assets` | Compute by hand. Best for banks |
 | DuPont | ROE = net margin × asset turnover (revenue / assets) × equity multiplier (assets / equity) | Shows whether ROE is margin, efficiency or leverage |
@@ -60,7 +60,7 @@ Definitions, the exact formula `statements.py` uses (where it computes the ratio
 
 **Good:** ROIC above 15% that is stable or rising; incremental ROIC ≥ average ROIC.
 **Bad:** ROIC below WACC for 3+ years; ROE high only because buybacks shrank equity.
-**Distortions:** goodwill from M&A inflates invested capital (compute ROIC ex-goodwill to see the organic business); net-cash firms get tiny or negative invested capital (huge or null ROIC); operating leases excluded from debt understate capital for retailers and airlines; R&D expensed rather than capitalized understates invested capital for software and pharma (ROIC looks higher than economic reality).
+**Distortions:** goodwill from M&A inflates invested capital (compute ROIC ex-goodwill to see the organic business); if you subtract cash yourself, net-cash firms get tiny or negative invested capital (huge or null ROIC); operating leases excluded from debt understate capital for retailers and airlines; R&D expensed rather than capitalized understates invested capital for software and pharma (ROIC looks higher than economic reality).
 
 ## 4. Cash flow and conversion
 

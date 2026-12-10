@@ -38,13 +38,19 @@ Revenue is an output. KPIs are the engine: retention, pricing, volume, capacity,
    - Other standard taxonomies: `--taxonomy srt` or `--taxonomy dei` for a few count-type facts.
    - Custom, company-prefixed tags (e.g. `nflx:PaidMemberships`) are generally **not** served by SEC's XBRL API, so `concept` returns "not reported" for them. That is expected: go to text extraction (step 3). If you know the filing, the tagged value is still visible in the filing's own document, so cite that accession.
    `concept` returns raw, undimensioned facts: dedupe by `end` date and keep the latest-filed value (restated figures supersede). Sanity-check scale and scope against the filing text. A fact can cover only a subset (e.g. one store class) or carry an obvious scaling error in an old filing.
-3. **Extract from text (most KPIs live here).** Loop over releases (`--index 0..N`, saved to `.earnings-desk/work/TICKER-er$i.json`) and the 10-Q MD&A:
+3. **Extract from text (most KPIs live here).** Pull the KPI lines from N+1 releases in one call (one extra release gives the y/y comparison):
+   ```bash
+   python3 ${CLAUDE_SKILL_DIR}/../sec-edgar/scripts/edgar.py releases TICKER --n 13 --grep "paid memberships|net dollar retention|ARPU|same-store|<metric synonyms>" > .earnings-desk/work/TICKER-kpi-lines.json
+   ```
+   Each release's full text is saved at `saved_to`. Tables come out as pipe-separated cells (`Revenue | $ | 12,874 | ...`); row labels can be blank or shared (e.g. "Y/Y % Growth" may refer to different metrics in different years), so read the table header around a hit before recording it. Then the 10-Q/10-K MD&A:
    ```bash
    python3 ${CLAUDE_SKILL_DIR}/../sec-edgar/scripts/edgar.py filing-text TICKER --form 10-Q --section mdna --index 0
    python3 ${CLAUDE_SKILL_DIR}/../sec-edgar/scripts/edgar.py filing-text TICKER --form 10-K --section mdna --index 0
    ```
    Long text is written to `saved_to`; `grep -n -i` it for the metric name and its synonyms (e.g. "net dollar retention", "dollar-based net expansion"). Q4 values usually appear only in the 10-K or the Q4 release. Record for every data point: period end, value, unit, exact definition wording, source accession, and whether it was restated.
 4. **Pull revenue and the core financials** for ratio KPIs and sanity checks: `python3 ${CLAUDE_SKILL_DIR}/../financial-statements/scripts/statements.py TICKER --quarters 12 --brief`. Derive KPIs the company implies but doesn't print (see framework), and label them **derived**.
+   **Discontinued KPIs:** if a headline KPI stops appearing (e.g. Netflix stopped reporting paid memberships in 2025), record the last value and the date it stopped, quote the company's stated reason, and show the replacement metric. Dropping a KPI while growth is still strong is a disclosure change, not automatically a warning; dropping it amid weakness is.
+   **Annual or prose-only KPIs** (milestones, ad revenue, engagement hours) go in a separate "Disclosed occasionally" table with date and source rather than in the quarterly series.
 5. **Check definitions.** Compare the KPI definition text across filings. Any change (cohort basis, inclusion of acquisitions, "paid" vs. "active" users, trailing-12-month vs. point-in-time) creates a seam. Flag it and do not splice series across a definition change without saying so.
 6. **Compute trends** (framework), build the series table, pick the chart(s), assign the verdict.
 7. Write and render the report.

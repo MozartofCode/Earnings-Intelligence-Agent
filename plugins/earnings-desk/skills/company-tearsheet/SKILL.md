@@ -37,7 +37,7 @@ Scripts are relative to this skill folder. Set `SEC_USER_AGENT` first (see `sec-
    ```bash
    python3 ${CLAUDE_SKILL_DIR}/../sec-edgar/scripts/edgar.py profile TICKER
    ```
-   Note SIC description, fiscal year end (`fiscalYearEnd` is MMDD), state of incorporation and the latest 10-K, 10-Q, 8-K and DEF 14A. If the SIC is a bank, insurer or REIT (SIC 60–67), switch the KPI set (see Analysis framework).
+   Note SIC description, fiscal year end (`fiscalYearEnd` is MMDD), state of incorporation and the latest 10-K, 10-Q, 8-K and DEF 14A. **Did they just report?** If an 8-K with Item 2.02 is newer than the latest 10-Q/10-K, XBRL (and `ttm`) does not include that quarter yet: read it with `edgar.py earnings-release TICKER --brief` and use it for the latest quarter and TTM, labeled "from the press release". If the SIC is a bank, insurer or REIT (SIC 60–67), switch the KPI set (see Analysis framework).
 
 2. **Business and segments** (how it makes money)
    ```bash
@@ -45,7 +45,7 @@ Scripts are relative to this skill folder. Set `SEC_USER_AGENT` first (see `sec-
    ```
    Read Item 1 for products, customers, go-to-market and revenue model (one-time vs. recurring, unit vs. subscription vs. usage vs. transaction). For segment revenue and operating income, grep the full 10-K that was saved to `saved_to` (XBRL segment data is not in the companyfacts API, so this is text work):
    ```bash
-   grep -n -i -E "reportable segment|segment information|revenue by (geograph|product|segment)|disaggregat" "<saved_to>" | head -40
+   grep -n -i -E "reportable segment|segment (information|reporting)|revenue by (geograph|product|segment)|net sales by" "<saved_to>" | head -40
    ```
    Then read around the hits for the segment note table (usually Note "Segment Information" in Item 8) and the disaggregated-revenue table. Also capture customer concentration ("accounted for 10%" or "% of total revenue").
 
@@ -53,7 +53,7 @@ Scripts are relative to this skill folder. Set `SEC_USER_AGENT` first (see `sec-
    ```bash
    python3 ${CLAUDE_SKILL_DIR}/../financial-statements/scripts/statements.py TICKER --years 5 --quarters 8 --brief
    ```
-   Use `annual[]` for the table (revenue, growth, gross and operating margin, net income, diluted EPS, FCF, FCF margin, ROIC, diluted shares) and `ttm` for valuation. Check `missing_metrics` and `derived_quarter` flags.
+   Use `annual[]` for the table (revenue, growth, gross and operating margin, net income, diluted EPS, FCF, FCF margin, ROIC, diluted shares) and `ttm` for valuation. Check `missing_metrics`, `split_adjustments` and `derived_quarter`. Watch for 53-week fiscal years (retailers): growth across them is distorted by an extra week. For retailers with membership fees (e.g. Costco) gross margin includes fee income; say so.
 
 4. **Price and market cap**
    ```bash
@@ -63,9 +63,9 @@ Scripts are relative to this skill folder. Set `SEC_USER_AGENT` first (see `sec-
 
 5. **Insiders** (snapshot only; use `insider-ownership` for the full read)
    ```bash
-   python3 ${CLAUDE_SKILL_DIR}/../sec-edgar/scripts/edgar.py insiders TICKER --days 180 --brief
+   python3 ${CLAUDE_SKILL_DIR}/../sec-edgar/scripts/edgar.py insiders TICKER --days 180 --limit 80 --brief
    ```
-   Report open-market buys (code P) vs. sales (code S), unique buyers and total values. Ignore grants (A), tax withholding (F) and gifts (G) for signal purposes.
+   Report open-market buys (code P) vs. sales (code S), unique buyers and total values. If `window_truncated` is true, raise `--limit` or state the covered dates. Ignore grants (A), tax withholding (F) and gifts (G) for signal purposes.
 
 6. **Catalysts**
    ```bash
@@ -144,7 +144,9 @@ python3 ${CLAUDE_SKILL_DIR}/../sec-edgar/scripts/render_report.py .earnings-desk
 - **Fiscal labels.** Label by period end or the company's fiscal year ("FY26, ended Jan 25, 2026"), never by an assumed calendar year.
 - **Share-count seams.** Stock splits can show up as a huge share-count jump (NVDA's FY23 `share_count_yoy_pct` reads +889% because of an unrestated older filing). Check split history before calling it dilution.
 - **Market cap source matters.** For multi-class companies, keyless market cap (price × SEC shares outstanding) may count only one class. Cross-check with the cover-page share counts.
-- **Net cash inflates ROIC.** `statements.py` subtracts cash from invested capital, so cash-rich firms show very high ROIC. Say so when you quote it.
+- **ROIC basis.** `statements.py` uses equity + total debt (cash not subtracted). Say so when you quote it.
+- **Special dividends and big balance-sheet events.** A declared special dividend, a closed acquisition or a debt raise after the balance-sheet date changes net cash and EV. Check 8-Ks since the last 10-Q (`edgar.py filings TICKER --forms 8-K --limit 20`) and show pro forma net cash when it matters.
+- **Ownership.** For insider stakes and 5% holders, run `edgar.py filing-text TICKER --form "DEF 14A" --max-chars 500` and grep the file at `saved_to` for "beneficial own".
 - **Financials.** For banks, insurers and REITs, replace EV, gross margin and FCF yield with P/B, P/TBV, ROE, NIM, combined ratio and FFO, and say why.
 - Never fill a missing number from memory. Write "not disclosed" and move on.
 
