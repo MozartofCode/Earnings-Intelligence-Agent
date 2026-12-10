@@ -54,17 +54,17 @@ Note: "robust", "solid", "healthy" are **soft positives** often used without num
 - **Self-attribution:** first-person plural with positive outcomes ("we delivered", "our execution") vs. external attribution with negative outcomes ("the environment", "the market", "macro", "customers paused"). Count both; a strong asymmetry is classic attribution bias.
 
 ## Baselines and thresholds
-Use the company's own history first. Rough large-cap call baselines (Q&A answers, per 1k words, with these lists) as orientation only. These are earnings-desk working estimates, not published norms; never cite them as data:
+**Judge changes, not levels.** Absolute rates depend heavily on the company, the speakers and the transcript source (measured with these lists, Alphabet's Q3 2026 answers ran a hedge index of about 2.8 per 1k words, far below what generic studies report). Compare each call with the same company's prior calls (`transcript_stats.py --prior`), and use these thresholds for the change:
 
-| Category | Typical range | Investigate if |
-|---|---|---|
-| Uncertainty | 4-9 | > 12, or +30% q/q |
-| Weak modal | 4-8 | > 11, or +30% q/q |
-| Strong modal | 6-12 | falls > 30% q/q |
-| Negative | 5-12 | +40% q/q without a disclosed reason |
-| Positive | 12-25 | prepared-remarks rate > 2× Q&A rate |
-| Litigious | 0-1 | > 2 (find the matter) |
-| Constraining | 1-3 | > 5 (supply, regulation, covenants) |
+| Category | Investigate if |
+|---|---|
+| Uncertainty / weak modal (hedge index) | +30% or more vs. the prior call |
+| Strong modal | falls 30% or more |
+| Negative | +40% or more without a disclosed reason |
+| Positive | prepared-remarks rate more than 2× the answers rate (scripted cheerleading) |
+| Litigious | any new cluster: find the matter |
+| Constraining | a jump tied to supply, regulation or covenants |
+| Net tone | falls 0.2 or more |
 
 Sector adjustments: biotech, banks and insurers run higher on uncertainty and constraining; high-growth software runs higher on positive.
 

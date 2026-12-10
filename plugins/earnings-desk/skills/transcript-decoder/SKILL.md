@@ -35,11 +35,15 @@ The press release is lawyered. The prepared remarks are rehearsed. The Q&A is wh
    - User-provided file or text. Save pasted text to `.earnings-desk/work/<TICKER>-<Q>-transcript.txt`.
    - Company IR site (many post PDFs or webcast transcripts). Web search "<company> Q3 2026 earnings call transcript" and prefer IR, then reputable free sources. Cite the URL and retrieval date.
    - FMP with `FMP_API_KEY`: `https://financialmodelingprep.com/stable/earning-call-transcript?symbol=TICKER&year=YYYY&quarter=Q&apikey=$FMP_API_KEY` (fetch with WebFetch or curl; never echo the key).
+   - IR transcripts are sometimes image-only PDFs. If a PDF yields no text, use another source (a reputable transcript site) and cite it.
    - If no full transcript is reachable, say so. Work from what is available (news summaries, prepared remarks only) and **label the analysis partial**. Never reconstruct quotes from memory.
-   Repeat for the comparison quarter(s).
-2. **Anchor on the numbers.** `python3 ${CLAUDE_SKILL_DIR}/../sec-edgar/scripts/edgar.py earnings-release TICKER` (and `--index 1`) so you know what the call was defending: misses, guide changes, one-offs.
-3. **Segment the transcript.** Split into: (a) operator/safe-harbor boilerplate (exclude), (b) prepared remarks by speaker (CEO, CFO, other), (c) Q&A as question/answer pairs with analyst name and firm. Record word counts for each block.
-4. **Lexicon counts.** Using `references/lexicons.md`, count hits per category per 1,000 words, separately for prepared remarks and Q&A, for the current and prior call(s). Do it with a quick script (`grep -o -i -w` per term, or a Python one-off over the saved text). Handle the documented exclusions (e.g. "may" as a month; "could" in "could not be happier" counts as positive). Report raw counts, words, and per-1k rates.
+   Save each transcript as plain text. Repeat for the comparison quarter(s).
+2. **Anchor on the numbers.** `python3 ${CLAUDE_SKILL_DIR}/../sec-edgar/scripts/edgar.py earnings-release TICKER --brief` (and `--index 1 --brief`) so you know what the call was defending: misses, guide changes, one-offs. Grep the file at `saved_to` for specific lines.
+3–4. **Segment and count with the script.**
+   ```bash
+   python3 ${CLAUDE_SKILL_DIR}/scripts/transcript_stats.py .earnings-desk/work/<TICKER>-<Q>-transcript.txt --prior .earnings-desk/work/<TICKER>-<prior Q>-transcript.txt --pairs 12
+   ```
+   It drops the operator script and safe-harbor paragraph, splits prepared remarks / analyst questions / management answers, counts every lexicon category per 1,000 words (wildcards, phrases, negation), and returns composites (net tone, hedge index, conviction ratio, numbers per 1k), deflection phrases with context, Q&A pairs for scoring, the change vs. the prior call, and new/dropped two-word topics. If `qa_found` is false, find the Q&A start by hand and split the file. Spot-check a few Q&A pairs: the split is heuristic.
 5. **Score each Q&A exchange** with the evasion rubric in `references/lexicons.md`: classify the answer (direct / partial / pivot / non-answer / deferral / attack-the-premise), assign points, and compute the call-level Evasiveness Score (0-100). Note which topics triggered the evasion.
 6. **Topic map.** List the themes in prepared remarks and in analyst questions. Diff vs. the prior call: **new** (first mention), **dropped** (featured last call, absent now), **amplified** and **muted** (mention count change ≥ 2×). Dropped talking points are often the most informative output of this skill.
 7. **Pushback themes.** Cluster analyst questions (e.g. margins, pricing, competition, capex, inventory, AI monetization). Flag topics asked by 3+ analysts, follow-ups ("just to clarify…", "to push on that…"), and any analyst who asks the same thing twice.

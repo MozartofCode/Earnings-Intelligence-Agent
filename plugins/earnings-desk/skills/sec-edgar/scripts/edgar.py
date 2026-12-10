@@ -20,7 +20,10 @@ Commands
                     [--accession 0000320193-26-000024] [--include-amendments]
                                    Download a filing's primary document as plain text
                                    (amendments are skipped in --index unless asked for)
-  earnings-release TICKER [--index 0] [--max-chars 150000] [--accession ACCN]
+  earnings-release TICKER [--index 0] [--max-chars 150000] [--accession ACCN] [--brief]
+                                   Earnings press release (8-K Item 2.02 exhibits); full text saved to saved_to
+  releases TICKER [--n 8] [--grep "outlook|guidance"] [--context 1]
+                                   Last N releases saved to disk; returns only matching lines (guidance, KPIs)
                                    Latest 8-K Item 2.02 press release (Exhibit 99.x) text
   insiders TICKER [--days 180] [--limit 40]
                                    Parsed Form 4 insider transactions
@@ -562,7 +565,47 @@ def earnings_release(cik, index=0, max_chars=150000, accession=None):
         url = row["index_url"] + name
         texts.append({"doc": name, "url": url, "text": _Strip.text(fetch(url, ttl_hours=24 * 30))})
     joined = "\n\n".join("===== EXHIBIT: %s =====\n%s" % (t["doc"], t["text"]) for t in texts)
-    return {"filing": row, "exhibits": [{"doc": t["doc"], "url": t["url"]} for t in texts], "truncated": len(joined) > max_chars, "text": joined[:max_chars]}
+    os.makedirs(os.path.join(CACHE_DIR, "text"), exist_ok=True)
+    path = os.path.join(CACHE_DIR, "text", "%s-8K-%s.txt" % (cik, row["accession"]))
+    with open(path, "w") as f:
+        f.write(joined)
+    return {"filing": row, "exhibits": [{"doc": t["doc"], "url": t["url"]} for t in texts], "saved_to": path,
+            "total_chars": len(joined), "truncated": len(joined) > max_chars, "text": joined[:max_chars]}
+
+
+_SENT = re.compile(r"(?<=[.!?])\s+(?=[A-Z(\"\u201c$])")
+
+
+def releases(cik, n=8, pattern=None, context=1, max_lines=15, include_main=False):
+    """Fetch the last n earnings releases (8-K Item 2.02), save each full text, and
+    return only the lines/sentences matching `pattern` (a regex, case-insensitive),
+    with `context` neighbouring lines. Use it for guidance history, KPI series and
+    'usual beat' checks without reading whole releases into context."""
+    rows = [r for r in recent_filings(cik, {"8-K"}, limit=400) if "2.02" in (r.get("items") or "")][:n]
+    rx = re.compile(pattern, re.I) if pattern else None
+    out = []
+    for i, row in enumerate(rows):
+        rel = earnings_release(cik, i, max_chars=10)
+        text = open(rel["saved_to"]).read()
+        units = []
+        for line in text.split("\n"):
+            line = re.sub(r"(\s*\|\s*)+", " | ", line).strip(" |")
+            if not line:
+                continue
+            units.extend(_SENT.split(line) if len(line) > 400 else [line])
+        hits = []
+        if rx:
+            for j, u in enumerate(units):
+                if rx.search(u):
+                    seg = " / ".join(units[max(0, j - context): j + context + 1]) if context else u
+                    seg = re.sub(r"\s+", " ", seg)
+                    hits.append(seg[:600])
+                    if len(hits) >= max_lines:
+                        break
+        out.append({"filed": row["filed"], "period": row["period"], "accession": row["accession"], "url": rel["exhibits"][0]["url"] if rel["exhibits"] else row["url"],
+                    "saved_to": rel["saved_to"], "matches": hits, "match_count": len(hits)})
+    return {"pattern": pattern, "releases": out,
+            "note": "Releases are newest first. Full text of each is at saved_to; grep it for more. Releases list period = the 8-K report date, not the fiscal quarter; read the headline for the quarter."}
 
 
 # ---------------------------------------------------------------- Form 4
@@ -702,6 +745,11 @@ def main(argv=None):
     t.add_argument("--accession", help="exact accession number (overrides --form/--index)")
     t.add_argument("--include-amendments", action="store_true", help="count 10-K/A, 10-Q/A in --index")
     e = sp.add_parser("earnings-release"); e.add_argument("ticker"); e.add_argument("--index", type=int, default=0); e.add_argument("--max-chars", type=int, default=150000); e.add_argument("--accession", help="a specific 8-K by accession number (any item, e.g. a guarantee or exhibit-only 8-K)")
+    e.add_argument("--brief", action="store_true", help="headline narrative only (first 5,000 chars) plus saved_to; grep the saved file for tables")
+    rl = sp.add_parser("releases", help="last N earnings releases, saved to disk, with only the lines matching --grep")
+    rl.add_argument("ticker"); rl.add_argument("--n", type=int, default=8)
+    rl.add_argument("--grep", default=r"outlook|guidance|expect|anticipate|range of|for the (first|second|third|fourth) quarter|full[- ]year")
+    rl.add_argument("--context", type=int, default=0); rl.add_argument("--max-lines", type=int, default=10)
     i = sp.add_parser("insiders"); i.add_argument("ticker"); i.add_argument("--days", type=int, default=180); i.add_argument("--limit", type=int, default=40)
     i.add_argument("--brief", action="store_true", help="summary plus open-market buys/sales and the 15 largest other transactions, as compact rows")
     pe = sp.add_parser("peers"); pe.add_argument("ticker"); pe.add_argument("--limit", type=int, default=15)
@@ -735,7 +783,11 @@ def main(argv=None):
     elif a.cmd == "filing-text":
         out = dict(co, **filing_text(cik, a.form, a.index, a.section, a.max_chars, a.accession, a.include_amendments))
     elif a.cmd == "earnings-release":
-        out = dict(co, **earnings_release(cik, a.index, a.max_chars, a.accession))
+        out = dict(co, **earnings_release(cik, a.index, 5000 if a.brief else a.max_chars, a.accession))
+    elif a.cmd == "releases":
+        out = dict(co, **releases(cik, a.n, a.grep, a.context, a.max_lines))
+        print(json.dumps(out, separators=(",", ":"), default=str))
+        return
     elif a.cmd == "insiders":
         out = dict(co, **insiders(cik, a.days, a.limit))
         if a.brief:
