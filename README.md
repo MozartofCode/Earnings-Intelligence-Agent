@@ -53,6 +53,21 @@ There's no app to run, no server and no `pip install`. It's just skills: Markdow
 </p>
 <p align="center"><a href="docs/demo.mp4"><b>▶ Watch in full HD (MP4)</b></a></p>
 
+## See it in action
+
+**1. Ask.** Type a skill or just ask in plain English. Claude runs the skill's tools against SEC filings and answers with cited numbers:
+
+<p align="center"><img src="docs/screenshots/chat.png" alt="Asking /earnings-desk:earnings-recap AAPL: Claude runs the SEC tools and answers with a verdict and a cited KPI table" width="100%"></p>
+
+<sub>Illustration of a chat answer, built from the real <a href="examples/AAPL-earnings-recap-2026-11-17.md">AAPL earnings-recap run</a>.</sub>
+
+**2. Get a report.** Every skill also saves a self-contained HTML report (with a light/dark toggle) and a Markdown copy. These are real outputs; click one to open it:
+
+| | |
+|---|---|
+| [![MSFT deep dive](docs/screenshots/msft.png)](examples/MSFT-deep-dive-2026-11-18.html)<br>**Deep dive** · Microsoft · 8 analysts + PM memo | [![AAPL earnings recap](docs/screenshots/aapl.png)](examples/AAPL-earnings-recap-2026-11-17.html)<br>**Earnings recap** · Apple · beat quality |
+| [![NVDA forensic accounting](docs/screenshots/nvda.png)](examples/NVDA-forensic-accounting-2026-11-17.html)<br>**Forensic accounting** · Nvidia · red-flag scores | [![SMCI short report check](docs/screenshots/smci.png)](examples/SMCI-short-report-check-2026-11-18.html)<br>**Short-report check** · Super Micro · claims vs. filings |
+
 ---
 
 ## Why not just ask Claude?
@@ -440,6 +455,12 @@ The data helpers all live in the `sec-edgar` skill (`edgar.py`, `market.py`, `re
 
 **Can I add or improve a skill?** Yes. See [CONTRIBUTING.md](CONTRIBUTING.md) for the authoring standard.
 
-## License
+## License and open source
 
-[MIT](LICENSE). **Not investment advice.**
+earnings-desk is free and open source under the [MIT License](LICENSE): use it, fork it, change it, ship it, commercially or not. Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md), the [Code of Conduct](CODE_OF_CONDUCT.md) and the [security policy](SECURITY.md).
+
+- **No dependencies to install.** The scripts use only the Python standard library.
+- **Third-party code in reports.** HTML reports load [Chart.js](https://github.com/chartjs/Chart.js) (MIT), [marked](https://github.com/markedjs/marked) (MIT) and [DOMPurify](https://github.com/cure53/DOMPurify) (Apache-2.0 or MPL-2.0) from cdnjs at view time; none of their code is stored in this repo.
+- **Data.** SEC EDGAR data is public. Optional price and estimate providers (Yahoo's public chart endpoint, FMP, Finnhub, Alpha Vantage) have their own terms; you are responsible for complying with them.
+
+**Not investment advice.** See [DISCLAIMER.md](DISCLAIMER.md).
