@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.3.0 — 2026-12-10
+- **Lean mode.** `--brief` digests for facts, statements, insiders, filing diffs and earnings releases cut script output 4–9×; skills use them by default.
+- **New tools.** `edgar.py releases` pulls guidance/KPI lines from the last N earnings releases in one call; `transcript-decoder/scripts/transcript_stats.py` splits a call into prepared remarks/questions/answers and scores tone, hedging and topic changes vs. the prior call.
+- **Data fixes.** Stock-split restatement of per-share data and share counts; stale tags dropped; financing flows (debt issued/repaid, stock issued, RSU tax withholding); next-earnings estimate from the same quarter last year; next-day and event-day reaction averages.
+- **Reports.** Second y-axis for charts (`"axis": "right"`); Markdown KPI deltas fixed.
+- **Skill fixes** from live tests of 8 skills (tearsheet, statements, preview, guidance, KPIs, capital allocation, insiders, transcripts): just-reported checks, special dividends, sell-to-cover sales, 13D/13G subject checks, cost-guide scoring, discontinued KPIs, recalibrated tone thresholds.
+- **Claude.ai zips rebuilt**; they now also bundle sibling reference docs.
+
 ## 1.2.0 — 2026-11-18
 - **New skill: `short-report-check`.** It fact-checks a short-seller report against the company's SEC filings. Each allegation is split out, tested and labeled Supported / Partly supported / Contradicted / Not verifiable / Opinion, with citations and the events since the report. It is neutral by design.
 - **New script: `evidence.py`.** It searches terms across several filings with per-filing mention counts, and scans for red-flag events (auditor changes, restatements, listing notices, late filings, executive departures and company responses).
